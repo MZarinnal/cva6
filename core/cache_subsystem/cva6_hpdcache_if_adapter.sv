@@ -529,16 +529,18 @@ else if (IsZcmtPort == 1'b1) begin : zcmt_port_gen
       assign ypb_store_rsp_o.rdata = '0;
       assign ypb_store_rsp_o.vgnt = '0;
 
+      //  Register the AMO response to cut the timing path 
+      ypb_amo_rsp_t ypb_amo_rsp_q;
 
       //  An AMO waiting for its response blocks the next one, which is not sent
       //  to the cache (hpdcache_req_valid_o): it is not granted either.
       assign ypb_amo_rsp_o.pgnt = hpdcache_req_ready_i & forward_amo & ~amo_pending_q;
-      assign ypb_amo_rsp_o.rvalid = ypb_amo_valid;
+      assign ypb_amo_rsp_o.rvalid = ypb_amo_rsp_q.rvalid;
       assign ypb_amo_rsp_o.rid = '0;
       assign ypb_amo_rsp_o.err = '0;
       //  Like a load, the old value comes back on the byte lanes of be; the SC
       //  status is in both halves (hpdcache_uncached): the core selects the word.
-      assign ypb_amo_rsp_o.rdata = hpdcache_rsp_i.rdata;
+      assign ypb_amo_rsp_o.rdata = ypb_amo_rsp_q.rdata;
       assign ypb_amo_rsp_o.vgnt = '0;
 
       //    Ports of the other adapters: not connected
@@ -551,13 +553,22 @@ else if (IsZcmtPort == 1'b1) begin : zcmt_port_gen
       always_ff @(posedge clk_i or negedge rst_ni) begin : amo_pending_ff
         if (!rst_ni) begin
           amo_pending_q <= 1'b0;
+          ypb_amo_rsp_q <= '0;
         end else begin
           //  Set when a new atomic request is accepted, held until its response.
           amo_pending_q <=
               (~amo_pending_q &  ypb_amo_req_i.preq & hpdcache_req_ready_i) |
-              ( amo_pending_q & ~ypb_amo_valid);
+              ( amo_pending_q & ~ypb_amo_rsp_q.rvalid);
+
+          if (ypb_amo_rsp_q.rvalid) begin
+            ypb_amo_rsp_q <= '0;
+          end else if (ypb_amo_valid) begin
+            ypb_amo_rsp_q.rvalid <= 1'b1;
+            ypb_amo_rsp_q.rdata  <= hpdcache_rsp_i.rdata;
+          end
         end
       end
+
 
       //  Assertions
       //  {{{
