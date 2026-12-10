@@ -209,6 +209,11 @@ sources:
       # Tracing
       - core/cva6_rvfi_probes.sv
       - core/cva6_fifo_v3.sv
+      - vendor/pulp-platform/fpga-support/rtl/SyncDpRam.sv
+      - vendor/pulp-platform/fpga-support/rtl/AsyncDpRam.sv
+      - vendor/pulp-platform/fpga-support/rtl/AsyncThreePortRam.sv
+      - vendor/pulp-platform/fpga-support/rtl/SyncThreePortRam.sv
+      - vendor/pulp-platform/fpga-support/rtl/SyncDpRam_ind_r_w.sv
       # Top-level source files (not necessarily instantiated at the top of the cva6).
       - core/cva6_example_obi.sv
       - core/cva6_example_axi.sv
